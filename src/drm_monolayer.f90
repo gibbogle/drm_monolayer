@@ -525,7 +525,7 @@ call ReadCellCycleParameters(nfcell)
 !write(nflog,*) 'after ReadCellCycleParameters,npar_uni,npar_rnor: ',npar_uni,npar_rnor
 call ReadMcParameters(nfcell)
 
-call MakePhaseTimes ! This needs to be here if kclus is being hi-jacked for divide_time_median
+call MakePhaseTimes ! This needs to be here if ksup is being hi-jacked for divide_time_median
 
 !write(nflog,*) 'after ReadMcParameters,npar_uni,npar_rnor: ',npar_uni,npar_rnor
 use_metabolism = .false.
@@ -794,7 +794,7 @@ enddo
 end subroutine
 
 ! This was moved from ReadCellCycleParameters() to allow divide_time_median(1) to be reset 
-! by hi-jacking kclus
+! by hi-jacking ksup
 subroutine MakePhaseTimes
 type(cycle_parameters_type),pointer :: ccp
 integer :: ityp
