@@ -1308,7 +1308,7 @@ end function
 !------------------------------------------------------------------------
 ! See docs\models\DNA-PK\DNA-PK.xlsx
 ! This is DNAPKact(C) = H(C)
-! Returns a fraction between 0 and 1.
+! Returns a fraction between fDNAPKmin and 1.
 !------------------------------------------------------------------------
 function logistic(C) result(y)
 real(REAL_KIND) :: C, y

@@ -780,7 +780,6 @@ do kcell = 1,nlist0
 !	if (kcell == 11) write(*,'(a,2i3,f6.3)') 'grower: kcell,phase,progress: ',kcell,cp%phase,cp%progress
     if (use_SF .and. cp%state == EVALUATED) cycle
 
-
 !	if (tIR > maxlife_hours) then
 !		cp%Psurvive = 0
 !		cp%state = EVALUATED

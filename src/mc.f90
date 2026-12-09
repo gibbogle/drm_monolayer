@@ -2003,7 +2003,7 @@ enddo
 ! DSB0(k) is the count before repair, DSB(k) is the count after repair
 !if (dbug) write(nflog,'(a,2i4,6f8.2)') 'updateRepair (c1): istep, kcell, DSB(1:3,:): ',istep,kcell_now,DSB(1:3,:)
 
-! The following commented out code follows MEDRAS
+! The following commented out code follows MEDRAS ------------------------------------------------------------------------
 #if 0
 totDSB = sum(DSB)
 totDSBinfid0 = 0
@@ -2060,6 +2060,7 @@ if (isnan(Nmis)) then
     stop
 endif
 #endif
+!---------------------------------------------------------------------------------------------------------------------------
 
 if (phase == G1_phase) then
     f_S = 0.0

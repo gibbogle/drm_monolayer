@@ -390,7 +390,7 @@ integer :: ictype, idisplay, isconstant, ioxygengrowth, iglucosegrowth, ilactate
 integer :: iuse_drop, iconstant, isaveprofiledata, isaveslicedata, iusecellcycle, iusemetabolism, ifullymixed, isynchronise
 logical :: use_metabolites
 integer :: isaveFACSdata
-real(REAL_KIND) :: bdry_conc, percent, d_n_limit
+real(REAL_KIND) :: bdry_conc, percent, d_n_limit,tmedian
 real(REAL_KIND) :: sigma(2), DXmm, anoxia_tag_hours, anoxia_death_hours, aglucosia_tag_hours, aglucosia_death_hours
 character*(12) :: drug_name
 character*(1) :: numstr
@@ -517,7 +517,11 @@ read(nfcell,*) LQ(2)%beta_H
 read(nfcell,*) LQ(2)%OER_am
 read(nfcell,*) LQ(2)%OER_bm
 read(nfcell,*) LQ(2)%K_ms
-read(nfcell,*) iusecellcycle
+!read(nfcell,*) iusecellcycle  do not need this
+read(nfcell,*) tmedian
+if (tmedian < 0) then   ! use this to reset divide_time_median(1) if < 0
+    divide_time_median(1) = -tmedian
+endif
 use_cell_cycle = .true.
 read(nfcell,*) isynchronise
 synchronise = (isynchronise == 1)
@@ -707,6 +711,7 @@ if (use_PEST) then
     endif
 else
     open(nfout,file=outputfile,status='replace')
+    write(nfout,*) 'nfout: ',nfout
 !    write(nfout,'(a,a)') 'GUI version: ',gui_run_version
 !    write(nfout,'(a,a)') 'DLL version: ',dll_run_version
 !    write(nfout,*)
@@ -2079,6 +2084,8 @@ real(REAL_KIND) :: pATM_sum, pATR_sum, DSB_sum, tIR
 real(REAL_KIND) :: SFtot, Pptot, Pp, Pd, newSFtot, total_mitosis_time, V0
 real(REAL_KIND) :: Cdrug
 integer :: Ntot, Ndying, Ncont(5),Ngen1
+integer :: nc1, nc2
+real(8) :: sum1, sum2
 logical :: PEST_OK
 logical :: ok = .true.
 logical :: dbug
@@ -2100,6 +2107,7 @@ endif
 
 cp => cell_list(1)
 tIR = (istep-1)*DELTA_T/3600.0
+!call inspectCell(7565,tIR)
 !if (single_cell .and. (cp%phase < G2_phase)) write(nflog,'(a,f6.2,i4,5f8.3)') 'tIR,phase,progress,CC, ATR, ATM_act,fp: ',tIR,cp%phase,cp%progress,cp%CC_act,cp%ATR_act,cp%ATM_act,cp%fp
 !if (mod(istep,10) == 0) write(nflog,'(a,2i4,f8.2,3e12.3)') 'kcell,istep,tIR,ATM_act,ATR_act,CC_act: ', kcell_now,istep,tIR,cp%ATM_act,cp%ATR_act,cp%CC_act
 !write(nfres,'(a,3i6,2f6.2,e12.3)') 'istep,kcell,phase,f_S,tIR,ATM_act: ',istep,1,cp%phase,cp%progress,tIR,cp%ATM_act
@@ -2377,7 +2385,7 @@ if (dbug .or. mod(istep,nthour) == 0) then
     nphase(hour,:) = nphaseh
 	ntphase = nphaseh + ntphase
 !	write(nflog,*)
-	if (.not. single_cell) write(*,'(a,i6,i4,4(a,2i8))') 'istep, hour: ',istep,hour,' Ncells,nlist: ',Ncells, nlist   
+	if (.not. single_cell) write(*,'(a,i6,i4,4(a,3i8))') 'istep, hour: ',istep,hour,' Ncells,nlist: ',Ncells, nlist  
 !    call get_phase_distribution(phase_count)
 !    total = sum(phase_count(1:4))
 !    phase_dist = 100*phase_count/total
@@ -2504,6 +2512,11 @@ if (SFdone) then
     Ndying = 0
     Ncont = 0
     Pptot = 0
+    ! To look at relative contributions from cells with and without daughter adjustment
+    nc1 = 0
+    nc2 = 0
+    sum1 = 0
+    sum2 = 0
     do kcell = 1,nlist
         cp => cell_list(kcell)
         Pp = cp%Psurvive
@@ -2520,6 +2533,8 @@ if (SFdone) then
                 else
                     Ncont(1) = Ncont(1) + 2
                 endif
+                nc2 = nc2 + 1
+                sum2 = sum2 + 2*Pd
 !                write(nflog,'(a,i4,a,e12.3,a,e12.3)') 'daughter cell correction: ',kcell,' Pp ',Pp,' 2*Pd ',2*Pd
             else                                        ! no daughter adjustment
                 Ntot = Ntot + 1
@@ -2529,6 +2544,9 @@ if (SFdone) then
                 else
                     Ncont(2) = Ncont(2) + 1
                 endif
+                nc1 = nc1 + 1
+                sum1 = sum1 + Pp
+
 !                write(nflog,'(i4,a,e12.3,a,e12.3)') kcell,' Pp ',Pp
             endif
         else                                            ! state = DYING, Psurvive = 0
@@ -2537,6 +2555,8 @@ if (SFdone) then
             Ncont(5) = Ncont(5) + 1
         endif
     enddo
+    write(nfout,'(a,2i6)') 'Number of cells without, with daughters: ',nc1,nc2
+    write(nfout,'(a,2e12.3)') 'Contributions to SFtot: ',sum1,sum2
 ! Note that: 2 cells are contributed by 1 pre-CA interphase cell (Ncont(1)), 1 by 1 post-CA interphase cell (Ncont(2))
 ! 4 cells are contributed by 1 pre-CA surviving mitotic cell (Ncont(3)), 2 by a post-CA surving mitotic cells (Ncont(4))
 ! 2 cells are contributed by one dying mitotic cell (Ncont(5))
@@ -2556,6 +2576,7 @@ if (SFdone) then
         write(nflog,*)'SFave was 0!!!'
         write(*,*)'SFave was 0!!!'
     endif
+    call tmcounter
     write(nflog,'(a,e12.4,f8.3)') 'SFave,log10(SFave): ',SFave,log10(SFave)
     write(*,'(a,e12.4,f8.3)') 'SFave,log10(SFave): ',SFave,log10(SFave)
 
@@ -2565,6 +2586,33 @@ if (SFdone) then
     call completed
     res = 1
 endif
+
+end subroutine
+
+subroutine tmcounter
+integer :: kcell, itm, ntm, tmcount(600), itmax
+real(8) :: Pp
+type(cell_type), pointer :: cp
+
+ntm = 0
+tmcount = 0
+do kcell = 1,nlist
+    cp => cell_list(kcell)
+    Pp = cp%Psurvive
+    if (Pp > 0) then
+!        write(*,'(a,f8.2)') 't_mitosis: ',cp%mitosis_time/3600
+        ntm = ntm + 1
+        itm = cp%mitosis_time/3600
+        tmcount(itm) = tmcount(itm) + 1
+    endif
+enddo
+do itm = 1,600
+    if (tmcount(itm) > 0) itmax = itm
+enddo
+write(nfout,*) 'nlist, ntm, itmax: ',nlist, ntm, itmax
+do itm = 1,itmax
+    write(nfout,*) itm,tmcount(itm)
+enddo
 
 end subroutine
 
@@ -3475,6 +3523,26 @@ do kcell = 1,Ncells
 enddo
 write(*,'(a,5i6)') 'counter, istep: ',istep,counts  
 write(nflog,'(a,5i6)') 'counter, istep: ',istep,counts  
+end subroutine
+
+subroutine inspectCell(kcell, tIRh)
+integer :: kcell,iph,iph0
+real*8 :: tIRh, progress,atm,atr,cc,DSB_HR
+type(cell_type), pointer :: cp
+
+cp => cell_list(kcell)
+iph = cp%phase
+iph0 = cp%phase0
+atm = cp%ATM_act
+atr = cp%ATR_act
+cc = cp%CC_act
+DSB_HR = sum(cp%DSB(HR,:))
+if (iph == 3) then
+    progress = 0
+else
+    progress = cp%progress
+endif
+write(nfout,'(4i6,3f8.2,3f8.4)') istep,kcell,iph0,iph,progress,tIRh,DSB_HR,atm,atr,cc
 end subroutine
 
 end module
