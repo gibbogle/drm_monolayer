@@ -290,6 +290,10 @@ endif
 !read(nfin,*) reprate(HR)
 read(nfin,*) reprate3_max
 read(nfin,*) Kclus
+if (kclus < 0) then   ! use this to reset divide_time_median(1) if < 0
+    divide_time_median(1) = -kclus
+    kclus = 1
+endif
 read(nfin,*) G2_D_ATM_max       ! cap on D_ATM in G2
 read(nfin,*) t_switch_ATM       ! time after IR when ATM_act production goes to 0
 read(nfin,*) kCPdelay			! Z

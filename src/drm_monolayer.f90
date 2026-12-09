@@ -390,7 +390,7 @@ integer :: ictype, idisplay, isconstant, ioxygengrowth, iglucosegrowth, ilactate
 integer :: iuse_drop, iconstant, isaveprofiledata, isaveslicedata, iusecellcycle, iusemetabolism, ifullymixed, isynchronise
 logical :: use_metabolites
 integer :: isaveFACSdata
-real(REAL_KIND) :: bdry_conc, percent, d_n_limit,tmedian
+real(REAL_KIND) :: bdry_conc, percent, d_n_limit
 real(REAL_KIND) :: sigma(2), DXmm, anoxia_tag_hours, anoxia_death_hours, aglucosia_tag_hours, aglucosia_death_hours
 character*(12) :: drug_name
 character*(1) :: numstr
@@ -517,17 +517,16 @@ read(nfcell,*) LQ(2)%beta_H
 read(nfcell,*) LQ(2)%OER_am
 read(nfcell,*) LQ(2)%OER_bm
 read(nfcell,*) LQ(2)%K_ms
-!read(nfcell,*) iusecellcycle  do not need this
-read(nfcell,*) tmedian
-if (tmedian < 0) then   ! use this to reset divide_time_median(1) if < 0
-    divide_time_median(1) = -tmedian
-endif
+read(nfcell,*) iusecellcycle  ! do not need this
 use_cell_cycle = .true.
 read(nfcell,*) isynchronise
 synchronise = (isynchronise == 1)
 call ReadCellCycleParameters(nfcell)
 !write(nflog,*) 'after ReadCellCycleParameters,npar_uni,npar_rnor: ',npar_uni,npar_rnor
 call ReadMcParameters(nfcell)
+
+call MakePhaseTimes ! This needs to be here if kclus is being hi-jacked for divide_time_median
+
 !write(nflog,*) 'after ReadMcParameters,npar_uni,npar_rnor: ',npar_uni,npar_rnor
 use_metabolism = .false.
 !read(nfcell,*) O2cutoff(1)
@@ -780,36 +779,49 @@ do ityp = 1,2
     write(nflog,*) 'ityp: ',ityp
     ccp => cc_parameters(ityp)
 
-!read(nf,*) ccp%T_G1
-!read(nf,*) ccp%T_S
-!read(nf,*) ccp%T_G2
-!read(nf,*) ccp%T_M
-read(nf,*) ccp%f_G1
-read(nf,*) ccp%f_S
-read(nf,*) ccp%f_G2
-read(nf,*) ccp%f_M
-read(nf,*) ccp%Apoptosis_median
-read(nf,*) ccp%Apoptosis_shape
+    !read(nf,*) ccp%T_G1
+    !read(nf,*) ccp%T_S
+    !read(nf,*) ccp%T_G2
+    !read(nf,*) ccp%T_M
+    read(nf,*) ccp%f_G1
+    read(nf,*) ccp%f_S
+    read(nf,*) ccp%f_G2
+    read(nf,*) ccp%f_M
+    read(nf,*) ccp%Apoptosis_median
+    read(nf,*) ccp%Apoptosis_shape
+enddo
 
-divide_dist(ityp)%class = LOGNORMAL_DIST
-divide_time_median(ityp) = 60*60*divide_time_median(ityp)		! hours -> seconds
-sigma = log(divide_time_shape(ityp))
-divide_dist(ityp)%p1 = log(divide_time_median(ityp))	
-divide_dist(ityp)%p2 = sigma
-divide_time_mean(ityp) = exp(divide_dist(ityp)%p1 + 0.5*divide_dist(ityp)%p2**2)	! mean = median.exp(sigma^2/2)
-write(logmsg,'(a,i4,2e12.4)') 'ityp, shape, sigma: ',ityp,divide_time_shape(ityp),sigma
-call logger(logmsg)
-write(logmsg,'(a,2e12.4)') 'Median, mean divide time (hours): ',divide_time_median(ityp)/3600,divide_time_mean(ityp)/3600
-call logger(logmsg)
+end subroutine
 
-call SteelMethod(ityp)
+! This was moved from ReadCellCycleParameters() to allow divide_time_median(1) to be reset 
+! by hi-jacking kclus
+subroutine MakePhaseTimes
+type(cycle_parameters_type),pointer :: ccp
+integer :: ityp
+real(REAL_KIND) :: sigma, total
 
-total = ccp%T_G1 + ccp%T_S + ccp%T_G2 + ccp%T_M
-write(nflog,'(a,8f10.5)') 'T_G1,T_S,T_G2,T_M, total: ',ccp%T_G1,ccp%T_S,ccp%T_G2,ccp%T_M, total
-ccp%T_G1 = 3600*ccp%T_G1                    ! hours -> seconds
-ccp%T_S = 3600*ccp%T_S
-ccp%T_G2 = 3600*ccp%T_G2
-ccp%T_M = 3600*ccp%T_M
+do ityp = 1,2
+    write(nflog,*) 'ityp: ',ityp
+    ccp => cc_parameters(ityp)
+    divide_dist(ityp)%class = LOGNORMAL_DIST
+    divide_time_median(ityp) = 60*60*divide_time_median(ityp)		! hours -> seconds
+    sigma = log(divide_time_shape(ityp))
+    divide_dist(ityp)%p1 = log(divide_time_median(ityp))	
+    divide_dist(ityp)%p2 = sigma
+    divide_time_mean(ityp) = exp(divide_dist(ityp)%p1 + 0.5*divide_dist(ityp)%p2**2)	! mean = median.exp(sigma^2/2)
+    write(logmsg,'(a,i4,2e12.4)') 'ityp, shape, sigma: ',ityp,divide_time_shape(ityp),sigma
+    call logger(logmsg)
+    write(logmsg,'(a,2e12.4)') 'Median, mean divide time (hours): ',divide_time_median(ityp)/3600,divide_time_mean(ityp)/3600
+    call logger(logmsg)
+
+    call SteelMethod(ityp)
+
+    total = ccp%T_G1 + ccp%T_S + ccp%T_G2 + ccp%T_M
+    write(nflog,'(a,8f10.5)') 'T_G1,T_S,T_G2,T_M, total: ',ccp%T_G1,ccp%T_S,ccp%T_G2,ccp%T_M, total
+    ccp%T_G1 = 3600*ccp%T_G1                    ! hours -> seconds
+    ccp%T_S = 3600*ccp%T_S
+    ccp%T_G2 = 3600*ccp%T_G2
+    ccp%T_M = 3600*ccp%T_M
 enddo
 
 end subroutine
