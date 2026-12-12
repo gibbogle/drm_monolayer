@@ -215,8 +215,9 @@ write(*,*) 'mitrate: ',mitrate
 !read(nfin,*) Msurvival
 !Msurvival = 0.1  ! not used
 read(nfin,*) Klethal(1)
-write(*,*) 'klethal(1): ',klethal(1)
-Klethal(2) = Klethal(1)     ! Unless replaced by -Reffmin when Reffmin < 0
+read(nfin,*) Klethal(2)
+write(*,*) 'klethal: ',klethal
+!Klethal(2) = Klethal(1)     ! Unless replaced by -Reffmin when Reffmin < 0
     write(nflog,*) 'K_ATM'
 !    do j = 3,4
     do j = 1,2
@@ -261,20 +262,20 @@ read(nfin,*) f_S_decay
 !read(nfin,*) rmin
 rmin = 0
 read(nfin,*) kdecay
-if (kdecay < 0) then
+!if (kdecay < 0) then
     use_sigmoid = .false.
-    kdecay = -kdecay
-else
-    use_sigmoid = .true.
-endif
+!    kdecay = -kdecay
+!else
+!    use_sigmoid = .true.
+!endif
 read(nfin,*) cdecay
 !read(nfin,*) nIliakis
 nIliakis = 1
 read(nfin,*) ksup
-if (ksup < 0) then   ! use this to reset divide_time_median(1) if < 0
-    divide_time_median(1) = -ksup
-    ksup = 1
-endif
+!if (ksup < 0) then   ! use this to reset divide_time_median(1) if < 0
+!    divide_time_median(1) = -ksup
+!    ksup = 1
+!endif
 !read(nfin,*) G1_tdelay
 G1_tdelay = 0
 read(nfin,*) Chalf  ! < 0 ==> do not change Krp
@@ -285,21 +286,23 @@ if (Chalf < 0) Chalf = -Chalf
 Preass = 0
 read(nfin,*) dsigma_dt
 read(nfin,*) sigma_NHEJ
-read(nfin,*) Reffmin
-if (Reffmin < 0) then   ! Use this to input klethal(2)
-    klethal(2) = -Reffmin
-    write(*,*) 'klethal(2): ',klethal(2)
-    Reffmin = 1
-endif
+! Now klethal2 is read after klethal1
+!read(nfin,*) Reffmin
+!if (Reffmin < 0) then   ! Use this to input klethal(2)
+!    klethal(2) = -Reffmin
+!    write(*,*) 'klethal(2): ',klethal(2)
+!    Reffmin = 1
+!endif
+Reffmin = 1
 !read(nfin,*) reprate(HR)
 read(nfin,*) reprate3_max
 read(nfin,*) Kclus
 read(nfin,*) G2_D_ATM_max       ! cap on D_ATM in G2
 read(nfin,*) t_switch_ATM       ! time after IR when ATM_act production goes to 0
-read(nfin,*) kCPdelay			! Z
-read(nfin,*) CPdelay0
-eta_Z = kCPdelay
-fDNAPKmin = CPdelay0  !0.05     ! temporarily fixed - moved here
+read(nfin,*) eta_Z			    ! Z
+read(nfin,*) fDNAPKmin
+!eta_Z = kCPdelay
+!fDNAPKmin = CPdelay0  !0.05     ! temporarily fixed - moved here
 !call check_eta(sigma_NHEJ)
 
 !if (use_Jaiswal) then  ! we always read these parameters
