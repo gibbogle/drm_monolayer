@@ -155,6 +155,7 @@ real(8) :: nIliakis
 real(8) :: ksup     ! if ksup = 0, fsup = 1
 real(8) :: fsup
 logical :: use_Iliakis 
+logical :: fsup_in_S    ! if true, fsup applies in S, reducing pHR  need to hi-jack an input parameter (use ksup)
 logical :: compute_reprate3 = .true.    ! reprate3 = reprate3_2GY/dose
 real(8) :: reprate3_2GY = 0.28 ! was 0.26
 real(8) :: reprate3_max
@@ -272,10 +273,12 @@ read(nfin,*) cdecay
 !read(nfin,*) nIliakis
 nIliakis = 1
 read(nfin,*) ksup
-!if (ksup < 0) then   ! use this to reset divide_time_median(1) if < 0
-!    divide_time_median(1) = -ksup
-!    ksup = 1
-!endif
+if (ksup < 0) then   ! use this to set fsup_in_S false.
+    fsup_in_S = .false.
+    ksup = -ksup
+else
+    fsup_in_S = .true.
+1endif
 !read(nfin,*) G1_tdelay
 G1_tdelay = 0
 read(nfin,*) Chalf  ! < 0 ==> do not change Krp
@@ -735,7 +738,11 @@ if (use_Jeggo) then     ! using this
     !End If
     !pHR = (1 - pComplex)*pHRs + pComplex*pHRc
     if (f_S > 0) then
-        pHR = fsup*pHR_max * ((1 - rmin) * fdecay(th) + rmin)
+        if (((f_S < 1) .and. fsup_in_S) .or. (f_S == 1)) then
+            pHR = fsup*pHR_max * ((1 - rmin) * fdecay(th) + rmin)
+        else
+            pHR = pHR_max   ! this is S_phase and not fsup_in_S
+        endif
     else
         pHR = 0
     endif

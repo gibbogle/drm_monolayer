@@ -2588,7 +2588,7 @@ if (SFdone) then
         write(nflog,*)'SFave was 0!!!'
         write(*,*)'SFave was 0!!!'
     endif
-    call tmcounter
+!    call tmcounter
     write(nflog,'(a,e12.4,f8.3)') 'SFave,log10(SFave): ',SFave,log10(SFave)
     write(*,'(a,e12.4,f8.3)') 'SFave,log10(SFave): ',SFave,log10(SFave)
 
