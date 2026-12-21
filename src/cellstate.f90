@@ -74,9 +74,11 @@ real(REAL_KIND) :: ph_dist(0:4), totDSB(2)
 integer :: iph, counts(4), jpp
 type(cell_type), pointer :: cp
 type(cycle_parameters_type), pointer :: ccp
-!logical :: dies
-!character :: pchar
 
+
+!ityp = cp%celltype
+ityp = 1
+ccp => cc_parameters(ityp)
 ok = .true.
 Nirradiated = Ncells
 t_irradiation = t_simulation
@@ -173,8 +175,6 @@ counts = 0
 !	        cp%rad_state = 3
 !	    endif
 		cp%rad_state = cp%phase		! cell phase at IR (dividing)
-        ityp = cp%celltype
-	    ccp => cc_parameters(ityp)
 	    call getO2conc(cp,C_O2)
         ! Compute sensitisation SER
         if (Ndrugs_used > 0 .and. .not.use_inhibiter) then      ! Ask Bill - do we need SER??

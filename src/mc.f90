@@ -264,10 +264,10 @@ read(nfin,*) f_S_decay
 rmin = 0
 read(nfin,*) kdecay
 !if (kdecay < 0) then
-    use_sigmoid = .false.
+!    use_sigmoid = .false.
 !    kdecay = -kdecay
 !else
-!    use_sigmoid = .true.
+    use_sigmoid = .true.
 !endif
 read(nfin,*) cdecay
 !read(nfin,*) nIliakis
