@@ -152,9 +152,9 @@ real(8) :: pHR_sum, pNHEJslow_sum, fdecay_sum
 
 ! Iliakis
 real(8) :: nIliakis
-real(8) :: ksup     ! if ksup = 0, fsup = 1
-real(8) :: fsup
-logical :: use_Iliakis 
+real(8) :: ksup, ksupG2     ! if ksup = 0, fsup = 1
+real(8) :: fsup, fsupG2
+logical :: use_Iliakis, use_ksupG2
 logical :: fsup_in_S    ! if true, fsup applies in S, reducing pHR  need to hi-jack an input parameter (use ksup)
 logical :: compute_reprate3 = .true.    ! reprate3 = reprate3_2GY/dose
 real(8) :: reprate3_2GY = 0.28 ! was 0.26
@@ -263,12 +263,12 @@ read(nfin,*) f_S_decay
 !read(nfin,*) rmin
 rmin = 0
 read(nfin,*) kdecay
-!if (kdecay < 0) then
-!    use_sigmoid = .false.
-!    kdecay = -kdecay
-!else
+if (kdecay < 0) then
     use_sigmoid = .true.
-!endif
+    kdecay = -kdecay
+else
+    use_sigmoid = .false.   ! usually use exponential decay function
+endif
 read(nfin,*) cdecay
 !read(nfin,*) nIliakis
 nIliakis = 1
@@ -300,6 +300,13 @@ Reffmin = 1
 !read(nfin,*) reprate(HR)
 read(nfin,*) reprate3_max
 read(nfin,*) Kclus
+if (kclus < 0) then
+    use_ksupG2 = .true.
+    ksupG2 = -kclus
+    kclus = 1.2
+else
+    use_ksupG2 = .false.
+endif
 read(nfin,*) G2_D_ATM_max       ! cap on D_ATM in G2
 read(nfin,*) t_switch_ATM       ! time after IR when ATM_act production goes to 0
 read(nfin,*) eta_Z			    ! Z
@@ -692,6 +699,8 @@ signalling(:,1) = 0
 
 T_S = ccp%T_S*cp%fg(2)
 T_G2 = ccp%T_G2*cp%fg(3)
+if (use_ksupG2) then
+endif
 th = 0
 if (use_Jeggo) then     ! using this
 !    fstart = 0
@@ -738,11 +747,16 @@ if (use_Jeggo) then     ! using this
     !End If
     !pHR = (1 - pComplex)*pHRs + pComplex*pHRc
     if (f_S > 0) then
-        if (((f_S < 1) .and. fsup_in_S) .or. (f_S == 1)) then
-            pHR = fsup*pHR_max * ((1 - rmin) * fdecay(th) + rmin)
+        if (phase == G2_phase .and. use_ksupG2) then
+            pHR = fsupG2*fsup*pHR_max*fdecay(th)        ! Note: dose is in both fsup and fsupG2.  Maybe fsupG2 should be a constant factor with no dose dependence.
         else
-            pHR = pHR_max   ! this is S_phase and not fsup_in_S
+            pHR = fsup*pHR_max*fdecay(th)
         endif
+        !if (((f_S < 1) .and. fsup_in_S) .or. (f_S == 1)) then
+        !    pHR = fsup*pHR_max * ((1 - rmin) * fdecay(th) + rmin)
+        !else
+        !    pHR = pHR_max   ! this is S_phase and not fsup_in_S
+        !endif
     else
         pHR = 0
     endif

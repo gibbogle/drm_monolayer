@@ -190,6 +190,9 @@ counts = 0
 		if (use_Iliakis) then
 			if (cp%phase >= S_phase) then
 				fsup = ksup**nIliakis/(ksup**nIliakis + (dose-dose_threshold)**nIliakis)
+				if (use_ksupG2) then
+					fsupG2 = ksupG2/(ksupG2 + dose)		! possibly should be a constant without dose dependence
+				endif
 			else
 				fsup = 1
 			endif

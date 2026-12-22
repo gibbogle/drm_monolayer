@@ -128,7 +128,7 @@ if (use_old_method) then
     else
         Reff = (1 - f_S)*Reffmin + f_S*1.26
     endif
-else
+else        ! using this
     Reff = (1 - f_S)*((1 - Reffmin)*exp(-Kclus*tIR) + Reffmin) + f_S*1.26
 endif
 
